@@ -5,7 +5,7 @@ const url = process.argv[2] || 'http://127.0.0.1:8123/', out = process.argv[3] |
 fs.mkdirSync(out, { recursive: true });
 const exe = fs.readdirSync(process.env.HOME + '/.cache/ms-playwright').filter(d => /^chromium-\d/.test(d)).map(d => process.env.HOME + '/.cache/ms-playwright/' + d + '/chrome-linux64/chrome').find(f => fs.existsSync(f));
 (async () => {
-  const b = await chromium.launch({ executablePath: exe, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const b = await chromium.launch({ executablePath: exe, args: [...(process.env.HRR ? ['--host-resolver-rules=' + process.env.HRR] : []), '--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const errs = [];
   async function run(vp, tag, rounds) {
     const ctx = await b.newContext({ viewport: vp, deviceScaleFactor: 1, isMobile: !!vp.mobile, hasTouch: !!vp.mobile });

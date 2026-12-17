@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<script>if(location.protocol==='http:'&&location.hostname==='baucua.tanninh.id.vn')location.replace('https://'+location.host+location.pathname+location.search+location.hash)</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bầu Cua Lab · Máy đoán bát bằng vật lý</title>
+<meta name="description" content="Lắc bát bầu cua 3D, xem máy nhìn xuyên bát và đoán ba mặt ngửa trước khi xúc xắc dừng. Chơi bằng điểm ảo.">
+<meta property="og:title" content="Bầu Cua Lab">
+<meta property="og:description" content="Máy đoán ba mặt bầu cua bằng mô phỏng chuyển động. Chơi bằng điểm ảo.">
+<meta property="og:image" content="https://baucua.tanninh.id.vn/img/og.jpg">
+<meta name="theme-color" content="#1b1310">
+<link rel="preload" href="vendor/fonts/BeVietnamPro-600-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="vendor/fonts/fonts.css?v=__V__">
+<link rel="stylesheet" href="style.css?v=__V__">
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<header class="top">
+  <div class="brand">
+    <h1>Bầu Cua Lab</h1>
+    <p>Máy đoán ba mặt ngửa bằng mô phỏng chuyển động</p>
+  </div>
+  <div class="wallet" aria-live="polite"><span>Điểm</span><b id="pts">1.000</b></div>
+</header>
+
+<main class="stage">
+  <section class="view" id="viewA">
+    <h2 class="tag">Mắt thường</h2>
+    <div class="hint" id="hintA">Giữ nút <b>Lắc bát</b> (hoặc phím Space), thả tay để úp bát xuống</div>
+  </section>
+  <section class="view" id="viewB">
+    <h2 class="tag">Máy nhìn xuyên bát</h2>
+    <ol class="pred" id="pred" aria-live="polite"></ol>
+    <div class="lock" id="lock"></div>
+    <canvas id="wave" class="wave" aria-label="Sóng va chạm của xúc xắc"></canvas>
+  </section>
+</main>
+
+<section class="deck">
+  <div class="board" id="board" role="group" aria-label="Bàn đặt cược"></div>
+  <div class="controls">
+    <div class="chips" role="radiogroup" aria-label="Mức cược">
+      <button class="chip" data-v="10">10</button>
+      <button class="chip on" data-v="50">50</button>
+      <button class="chip" data-v="100">100</button>
+      <button class="ghost" id="clear">Xoá cược</button>
+    </div>
+    <div class="obs" role="group" aria-label="Thời gian máy được nhìn sau khi úp bát">
+      <span>Máy được nhìn</span>
+      <button data-t="0" aria-pressed="false">0 giây</button>
+      <button data-t="0.15" aria-pressed="true">0,15 giây</button>
+      <button data-t="0.3" aria-pressed="false">0,3 giây</button>
+    </div>
+    <div class="acts">
+      <button class="big shake" id="shake">Lắc bát</button>
+      <button class="big open" id="open" disabled>Mở bát</button>
+    </div>
+    <p class="stat" id="stat"></p>
+  </div>
+</section>
+
+<details class="how">
+  <summary>Máy đoán thế nào?</summary>
+  <p>Ngay khi bát úp xuống, máy đọc vị trí, góc xoay và vận tốc của ba viên xúc xắc. Số đọc được cố tình làm nhiễu một chút, giống cảm biến thật. Từ đó máy chạy thử 40 tương lai bằng cùng một bộ mô phỏng vật lý rồi đếm xem mỗi viên hay dừng ở mặt nào. Đó là những vệt mờ bạn thấy ở khung bên phải. Càng chờ lâu, xúc xắc càng chậm lại nên máy đoán càng chắc.</p>
+  <p>Trò này chỉ đúng được vì xúc xắc nằm trong một thế giới mô phỏng mà máy đọc được hết. Với bát thật thì nghe tiếng lắc không đủ để đoán mặt ngửa. Chơi bằng điểm ảo, không quy đổi ra tiền.</p>
+</details>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="vendor/three.js?v=__V__"></script>
+<script src="vendor/cannon.js?v=__V__"></script>
+<script>window.CANNON = CANNON;</script>
+<script src="sim.js?v=__V__"></script>
+<script src="faces.js?v=__V__"></script>
+<script src="game.js?v=__V__"></script>
+</body>
+</html>

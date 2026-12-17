@@ -4,75 +4,125 @@
 <meta charset="utf-8">
 <script>if(location.protocol==='http:'&&location.hostname==='baucua.tanninh.id.vn')location.replace('https://'+location.host+location.pathname+location.search+location.hash)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Bầu Cua Lab · Máy đoán bát bằng vật lý</title>
-<meta name="description" content="Lắc bát bầu cua 3D, xem máy nhìn xuyên bát và đoán ba mặt ngửa trước khi xúc xắc dừng. Chơi bằng điểm ảo.">
+<title>Bầu Cua Lab · Đọc ván từ ảnh và thống kê độ lệch</title>
+<meta name="description" content="Chụp hoặc quay bát bầu cua sau khi mở, máy trên điện thoại tự đọc ba mặt ngửa và thống kê xem bộ xúc xắc có bị lệch không. Chạy offline.">
 <meta property="og:title" content="Bầu Cua Lab">
-<meta property="og:description" content="Máy đoán ba mặt bầu cua bằng mô phỏng chuyển động. Chơi bằng điểm ảo.">
+<meta property="og:description" content="Đọc ba mặt bầu cua từ ảnh thật, thống kê độ lệch xúc xắc. Chạy offline trên điện thoại.">
 <meta property="og:image" content="https://baucua.tanninh.id.vn/img/og.jpg">
 <meta name="theme-color" content="#1b1310">
-<link rel="preload" href="vendor/fonts/BeVietnamPro-600-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="vendor/fonts/fonts.css?v=__V__">
 <link rel="stylesheet" href="style.css?v=__V__">
 </head>
 <body>
-<canvas id="gl" aria-hidden="true"></canvas>
 <header class="top">
   <div class="brand">
     <h1>Bầu Cua Lab</h1>
-    <p>Máy đoán ba mặt ngửa bằng mô phỏng chuyển động</p>
+    <p>Đọc ván từ ảnh thật · thống kê độ lệch xúc xắc · chạy ngay trên máy</p>
   </div>
-  <div class="wallet" aria-live="polite"><span>Điểm</span><b id="pts">1.000</b></div>
+  <div class="wallet" aria-live="polite"><span>Điểm ảo</span><b id="pts">1.000</b></div>
 </header>
 
-<main class="stage">
-  <section class="view" id="viewA">
-    <h2 class="tag">Mắt thường</h2>
-    <div class="hint" id="hintA">Giữ nút <b>Lắc bát</b> (hoặc phím Space), thả tay để úp bát xuống</div>
+<nav class="tabs" role="tablist">
+  <button role="tab" id="t-read" aria-selected="true" data-p="read">Đọc ván</button>
+  <button role="tab" id="t-teach" aria-selected="false" data-p="teach">Dạy máy <span class="badge" id="teachBadge">0</span></button>
+  <button role="tab" id="t-stats" aria-selected="false" data-p="stats">Thống kê <span class="badge" id="roundBadge">0</span></button>
+</nav>
+
+<main>
+  <section class="panel" id="p-read" role="tabpanel" aria-labelledby="t-read">
+    <div class="work">
+      <div class="viewer" id="viewer">
+        <canvas id="cv" aria-label="Ảnh ván đang đọc" hidden></canvas>
+        <video id="vid" playsinline muted hidden></video>
+        <div class="empty" id="empty">
+          <p class="lead">Mở bát, chụp từ trên xuống cho thấy rõ mặt trên của cả ba viên.</p>
+          <div class="pick">
+            <label class="btn gold">Chụp / chọn ảnh<input type="file" accept="image/*" id="fileImg" hidden></label>
+            <label class="btn">Chọn clip<input type="file" accept="video/*" id="fileVid" hidden></label>
+            <button class="btn" id="camBtn">Mở camera</button>
+          </div>
+        </div>
+      </div>
+      <div class="vbar" id="vbar" hidden>
+        <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Tua clip">
+        <button class="btn gold" id="grab">Lấy khung này</button>
+      </div>
+      <p class="tip" id="tipRead">Chạm vào ảnh để thêm ô quanh một viên, kéo ô để dời. Ô sai thì bấm × để bỏ.</p>
+    </div>
+    <aside class="side">
+      <h2>Kết quả</h2>
+      <ol class="dice" id="dice"></ol>
+      <div class="sizer" id="sizer" hidden>
+        <label for="boxSize">Cỡ ô</label>
+        <input type="range" id="boxSize" min="20" max="600" value="120">
+      </div>
+      <div class="bets">
+        <h3>Cược điểm ảo (tuỳ chọn)</h3>
+        <div class="board" id="board"></div>
+        <div class="chips">
+          <button class="chip" data-v="10">10</button><button class="chip on" data-v="50">50</button><button class="chip" data-v="100">100</button>
+          <button class="link" id="clearBets">Xoá cược</button>
+        </div>
+      </div>
+      <div class="acts">
+        <button class="btn gold big" id="save" disabled>Lưu ván</button>
+        <button class="btn" id="reset">Ảnh khác</button>
+      </div>
+      <p class="note" id="readNote"></p>
+    </aside>
   </section>
-  <section class="view" id="viewB">
-    <h2 class="tag">Máy nhìn xuyên bát</h2>
-    <ol class="pred" id="pred" aria-live="polite"></ol>
-    <div class="lock" id="lock"></div>
-    <canvas id="wave" class="wave" aria-label="Sóng va chạm của xúc xắc"></canvas>
+
+  <section class="panel" id="p-teach" role="tabpanel" aria-labelledby="t-teach" hidden>
+    <div class="teachHead">
+      <div>
+        <h2>Dạy máy nhận bộ xúc xắc của bạn</h2>
+        <p>Chụp nhiều ảnh bộ xúc xắc thật: đủ 6 con, nhiều góc, nhiều kiểu ánh sáng, trên đĩa bạn hay dùng. Máy khoanh từng viên, bạn bấm tên con vật cho từng ô. Mỗi con nên có từ 30 mẫu. Ảnh không rời khỏi điện thoại.</p>
+      </div>
+      <label class="btn gold">Thêm ảnh mẫu<input type="file" accept="image/*" id="teachFiles" multiple hidden></label>
+    </div>
+    <div class="progress" id="progress"></div>
+    <div class="queue" id="queue"></div>
+    <div class="teachTools">
+      <button class="btn" id="evalBtn">Kiểm tra độ chính xác</button>
+      <button class="btn" id="exportBtn">Sao lưu mẫu</button>
+      <label class="btn">Nhập mẫu<input type="file" accept="application/json" id="importFile" hidden></label>
+      <button class="link danger" id="wipeBtn">Xoá hết mẫu</button>
+    </div>
+    <p class="note" id="evalNote"></p>
+    <div class="gallery" id="gallery"></div>
+  </section>
+
+  <section class="panel" id="p-stats" role="tabpanel" aria-labelledby="t-stats" hidden>
+    <div class="verdict" id="verdict"></div>
+    <div class="bars" id="bars"></div>
+    <div class="facts" id="facts"></div>
+    <div class="teachTools">
+      <button class="btn" id="csvBtn">Xuất CSV</button>
+      <button class="btn" id="manualBtn">Nhập tay một ván</button>
+      <button class="link danger" id="wipeRounds">Xoá hết ván</button>
+    </div>
+    <div class="manual" id="manual" hidden>
+      <p>Chọn ba con vừa ra:</p>
+      <div class="board small" id="manualBoard"></div>
+      <p class="mpick" id="mpick"></p>
+    </div>
+    <h3>Các ván đã lưu</h3>
+    <ol class="rounds" id="rounds"></ol>
+    <details class="how">
+      <summary>Thống kê này hiểu thế nào?</summary>
+      <p>Với xúc xắc đều, mỗi con ra khoảng 1/6 số lần (16,7%). Máy dùng kiểm định chi bình phương: nó tính xem nếu xúc xắc thật sự đều thì khả năng gặp mức chênh như bạn đang thấy là bao nhiêu. Dưới 5% là đáng ngờ, dưới 1% là có dấu hiệu lệch rõ. Ít ván thì chênh lệch to vẫn có thể chỉ là may rủi, nên cần từ 100 ván trở lên để kết luận chắc.</p>
+      <p>Bộ ba giống nhau (ba viên cùng một con) với xúc xắc đều ra khoảng 1 lần trong 36 ván.</p>
+    </details>
   </section>
 </main>
 
-<section class="deck">
-  <div class="board" id="board" role="group" aria-label="Bàn đặt cược"></div>
-  <div class="controls">
-    <div class="chips" role="radiogroup" aria-label="Mức cược">
-      <button class="chip" data-v="10">10</button>
-      <button class="chip on" data-v="50">50</button>
-      <button class="chip" data-v="100">100</button>
-      <button class="ghost" id="clear">Xoá cược</button>
-    </div>
-    <div class="obs" role="group" aria-label="Thời gian máy được nhìn sau khi úp bát">
-      <span>Máy được nhìn</span>
-      <button data-t="0" aria-pressed="false">0 giây</button>
-      <button data-t="0.15" aria-pressed="true">0,15 giây</button>
-      <button data-t="0.3" aria-pressed="false">0,3 giây</button>
-    </div>
-    <div class="acts">
-      <button class="big shake" id="shake">Lắc bát</button>
-      <button class="big open" id="open" disabled>Mở bát</button>
-    </div>
-    <p class="stat" id="stat"></p>
-  </div>
-</section>
-
-<details class="how">
-  <summary>Máy đoán thế nào?</summary>
-  <p>Ngay khi bát úp xuống, máy đọc vị trí, góc xoay và vận tốc của ba viên xúc xắc. Số đọc được cố tình làm nhiễu một chút, giống cảm biến thật. Từ đó máy chạy thử 40 tương lai bằng cùng một bộ mô phỏng vật lý rồi đếm xem mỗi viên hay dừng ở mặt nào. Đó là những vệt mờ bạn thấy ở khung bên phải. Càng chờ lâu, xúc xắc càng chậm lại nên máy đoán càng chắc.</p>
-  <p>Trò này chỉ đúng được vì xúc xắc nằm trong một thế giới mô phỏng mà máy đọc được hết. Với bát thật thì nghe tiếng lắc không đủ để đoán mặt ngửa. Chơi bằng điểm ảo, không quy đổi ra tiền.</p>
-</details>
-
 <div class="toast" id="toast" role="status"></div>
+<div class="loading" id="loading" hidden><span>Đang nạp bộ nhận diện…</span></div>
 
-<script src="vendor/three.js?v=__V__"></script>
-<script src="vendor/cannon.js?v=__V__"></script>
-<script>window.CANNON = CANNON;</script>
-<script src="sim.js?v=__V__"></script>
+<script src="vendor/tf.min.js?v=__V__"></script>
+<script src="stats.js?v=__V__"></script>
 <script src="faces.js?v=__V__"></script>
-<script src="game.js?v=__V__"></script>
+<script src="vision.js?v=__V__"></script>
+<script src="app.js?v=__V__"></script>
 </body>
 </html>

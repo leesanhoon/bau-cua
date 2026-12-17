@@ -8,7 +8,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Stamp asset versions
-        run: sed -i "s/__V__/${GITHUB_SHA::8}/g" game/index.html game/game.js game/faces.js game/predictor.js
+        run: sed -i "s/__V__/${GITHUB_SHA::8}/g" game/index.html game/app.js game/faces.js game/vision.js
       - uses: actions/upload-pages-artifact@v3
         with: { path: game }
       - uses: actions/deploy-pages@v4
