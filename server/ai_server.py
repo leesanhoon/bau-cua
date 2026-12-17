@@ -3,7 +3,7 @@
 
 POST /api/read  header X-Code: <mã truy cập>  body JSON {"image": "data:image/jpeg;base64,..."}
 GET  /api/ping  → {"ok": true}
-Mã truy cập + giới hạn ngày ở .secrets/ai.json: {"codes": ["..."], "daily_limit": 200}
+Mã truy cập ở .secrets/ai.json: {"codes": ["..."], "daily_limit": null}  (null = không giới hạn lượt)
 """
 import base64, json, os, re, subprocess, sys, tempfile, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -89,7 +89,8 @@ class H(BaseHTTPRequestHandler):
         day = time.strftime('%Y-%m-%d')
         if USAGE['day'] != day:
             USAGE.update(day=day, n=0)
-        if USAGE['n'] >= CFG.get('daily_limit', 200):
+        lim = CFG.get('daily_limit')
+        if lim and USAGE['n'] >= lim:
             return self.reply(429, {'error': 'Hết lượt AI hôm nay'})
         if not LOCK.acquire(timeout=120):
             return self.reply(503, {'error': 'AI đang bận, thử lại sau'})
@@ -98,7 +99,8 @@ class H(BaseHTTPRequestHandler):
             with tempfile.NamedTemporaryFile(suffix='.jpg', dir=os.environ.get('TMPDIR')) as f:
                 f.write(raw); f.flush()
                 t = time.time(); res = ask(f.name)
-            res['ms'] = int((time.time() - t) * 1000); res['left'] = CFG.get('daily_limit', 200) - USAGE['n']
+            res['ms'] = int((time.time() - t) * 1000)
+            if lim: res['left'] = lim - USAGE['n']
             self.reply(200, res)
         except Exception as e:
             self.reply(502, {'error': str(e)[:200]})

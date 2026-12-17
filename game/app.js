@@ -295,7 +295,7 @@
           b.label = x.face; b.ai = true; b.user = true; b.pred = { label: x.face, conf: x.conf, ai: true };
         });
         readEd.render(); $('sizer').hidden = false;
-        $('readNote').textContent = 'AI đọc: ' + d.map(function (x) { return NM[AN[x.face]] + ' (' + Math.round(x.conf * 100) + '%)'; }).join(' · ') + '. ' + (r.j.note || '') + ' Ô vuông chỉ là vị trí ước lượng, kéo cho trúng viên nếu muốn máy học thêm. Hôm nay còn ' + r.j.left + ' lượt.';
+        $('readNote').textContent = 'AI đọc: ' + d.map(function (x) { return NM[AN[x.face]] + ' (' + Math.round(x.conf * 100) + '%)'; }).join(' · ') + '. ' + (r.j.note || '') + ' Ô vuông chỉ là vị trí ước lượng, kéo cho trúng viên nếu muốn máy học thêm.' + (r.j.left != null ? ' Hôm nay còn ' + r.j.left + ' lượt.' : '');
         updateSave();
       })
       .catch(function (e) { toast(e.message === 'Failed to fetch' ? 'Không kết nối được máy chủ AI (máy chủ có thể đang tắt)' : e.message); })
