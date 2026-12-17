@@ -1,0 +1,39 @@
+URL https://gemini.google.com/app
+TEMP_CHAT on
+MODEL Hydrogen 
+NO_IMAGE
+ange shrimp (tom), bottom-right a carp fish (ca). Vietnamese bau cua ca cop dice game icons, traditional Dong Ho folk woodblock print style, bold dark outlines, warm red, yellow, green and blue flat colors, simple and iconic, flat pure white background, each object centered in its own quadrant of a 2x2 layout, no borders, no grid lines, no text, no frames
+
+Gemini said
+
+I'm having a hard time fulfilling your request. Can I help you with something else instead?
+
+Keep in mind
+Gemini is AI and can make mistakes. Chats are reviewed and used to train generative AI models. Learn about your choices. Info about your location is also saved with your Gemini history. Our Terms and Privacy Notice apply.
+Got it
+New
+
+
+
+
+Hydrogen
+
+Gemini is AI and can make mistakes.
+
+Creating your image with Nano Banana 3
+account gemini_profile: no image (NO_IMAGE), trying the next account
+URL https://gemini.google.com/app
+TEMP_CHAT on
+MODEL Hydrogen 
+saved /home/leesanhoon/douyin-vi/work/gemini/sheet1_d4eba14f_3809931_1.png 4597638
+saved /home/leesanhoon/projects/bau-cua/design/raw/sheet1.png account gemini_new
+URL https://gemini.google.com/app
+TEMP_CHAT on
+MODEL Hydrogen 
+saved /home/leesanhoon/douyin-vi/work/gemini/sheet2_df6ab881_3828019_1.png 4498331
+saved /home/leesanhoon/projects/bau-cua/design/raw/sheet2.png account gemini_profile
+total 8896
+drwxrwxr-x 2 leesanhoon leesanhoon    4096 Dec 17 13:18 .
+drwxrwxr-x 3 leesanhoon leesanhoon    4096 Dec 17 12:48 ..
+-rw-rw-r-- 1 leesanhoon leesanhoon 4597638 Dec 17 13:09 sheet1.png
+-rw-rw-r-- 1 leesanhoon leesanhoon 4498331 Dec 17 13:18 sheet2.png
