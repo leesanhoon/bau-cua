@@ -145,13 +145,13 @@
       var info = document.createElement('div');
       var conf = b.pred ? Math.round(b.pred.conf * 100) : null;
       info.innerHTML = '<b>Viên ' + (i + 1) + ': ' + (b.label >= 0 ? NM[AN[b.label]] : 'chưa rõ') + '</b><span>' +
-        (b.user ? 'Bạn đã chọn' : conf !== null ? 'Máy chắc ' + conf + '%' + (conf < 60 ? ', nên kiểm lại' : '') : 'Máy chưa được dạy, chọn con bên dưới') + '</span>';
+        (b.ai && b.pred && b.pred.label === b.label ? 'AI Claude đọc, chắc ' + Math.round(b.pred.conf * 100) + '%' : b.user ? 'Bạn đã chọn' : conf !== null ? 'Máy chắc ' + conf + '%' + (conf < 60 ? ', nên kiểm lại' : '') : 'Máy chưa được dạy, chọn con bên dưới') + '</span>';
       head.appendChild(info); li.appendChild(head);
       var row = document.createElement('div'); row.className = 'lbl';
       AN.forEach(function (a, j) {
         var bt = document.createElement('button'); bt.type = 'button'; bt.textContent = NM[a];
         bt.setAttribute('aria-pressed', b.label === j ? 'true' : 'false');
-        bt.addEventListener('click', function () { b.label = j; b.user = true; self.render(); if (self.opts.onChange) self.opts.onChange(); });
+        bt.addEventListener('click', function () { b.label = j; b.user = true; b.ai = false; self.render(); if (self.opts.onChange) self.opts.onChange(); });
         row.appendChild(bt);
       });
       li.appendChild(row); ul.appendChild(li);
@@ -163,7 +163,7 @@
     var self = this, n = 0, ps = [], m = Math.min(this.src.width, this.src.height);
     this.boxes.forEach(function (b) {
       if (b.label < 0) return;
-      if (onlyUser && !(b.user && (!b.pred || b.pred.label !== b.label || b.pred.conf < 0.8))) return;
+      if (onlyUser && !(b.ai ? b.pred.conf >= 0.85 : b.user && (!b.pred || b.pred.label !== b.label || b.pred.conf < 0.8))) return;
       var r = BauVision.teach(self.src, b.x, b.y, b.s, b.label);
       var g = r.group; g.embs = r.embs.map(function (e) { return e.emb; }); g.frac = b.s / m;
       ps.push(saveGroup(g)); n++;
@@ -206,6 +206,7 @@
     });
   }
   function updateSave() {
+    $('aiBtn').disabled = !readEd.src;
     var ok = readEd.boxes.length === 3 && readEd.boxes.every(function (b) { return b.label >= 0; });
     $('save').disabled = !ok;
     if (readEd.boxes.length && readEd.boxes.length !== 3) $('readNote').textContent = 'Cần đúng 3 ô (đang có ' + readEd.boxes.length + ').';
@@ -227,7 +228,7 @@
   });
   function stopCam() { if (camStream) { camStream.getTracks().forEach(function (t) { t.stop(); }); camStream = null; } }
   $('grab').addEventListener('click', function () { var v = $('vid'); if (!v.videoWidth) return; showSource(toSource(v, v.videoWidth, v.videoHeight)); });
-  $('reset').addEventListener('click', function () { readEd.src = null; readEd.boxes = []; readEd.renderList(); stopCam(); $('cv').hidden = true; $('vid').hidden = true; $('vbar').hidden = true; $('empty').hidden = false; $('sizer').hidden = true; $('readNote').textContent = ''; });
+  $('reset').addEventListener('click', function () { readEd.src = null; readEd.boxes = []; readEd.renderList(); $('aiBtn').disabled = true; stopCam(); $('cv').hidden = true; $('vid').hidden = true; $('vbar').hidden = true; $('empty').hidden = false; $('sizer').hidden = true; $('readNote').textContent = ''; });
   $('boxSize').addEventListener('input', function () { readEd.setSize(+$('boxSize').value); });
 
   function buildBoard(el, onPick) {
@@ -248,9 +249,10 @@
   $('save').addEventListener('click', function () {
     var faces = readEd.boxes.map(function (b) { return b.label; });
     var thumb = (function () { var c = document.createElement('canvas'), k = 160 / Math.max(readEd.src.width, readEd.src.height); c.width = readEd.src.width * k; c.height = readEd.src.height * k; c.getContext('2d').drawImage(readEd.src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.7); })();
-    var corrected = readEd.boxes.filter(function (b) { return b.user && b.pred && b.pred.label !== b.label; }).length;
+    var corrected = readEd.boxes.filter(function (b) { return b.user && !b.ai && b.pred && b.pred.label !== b.label; }).length;
+    var byAi = readEd.boxes.some(function (b) { return b.pred && b.pred.ai; });
     var auto = readEd.boxes.every(function (b) { return b.pred && !b.user; });
-    var r = { id: Date.now(), ts: Date.now(), faces: faces, conf: readEd.boxes.map(function (b) { return b.pred ? +b.pred.conf.toFixed(3) : null; }), corrected: corrected, auto: auto, thumb: thumb, bets: Object.assign({}, bets) };
+    var r = { id: Date.now(), ts: Date.now(), faces: faces, conf: readEd.boxes.map(function (b) { return b.pred ? +b.pred.conf.toFixed(3) : null; }), corrected: corrected, auto: auto, ai: byAi, thumb: thumb, bets: Object.assign({}, bets) };
     var d = BauStats.payout(bets, faces); r.delta = d;
     $('save').disabled = true;
     readEd.teachConfirmed(true).then(function (n) {
@@ -263,6 +265,43 @@
       });
     }).catch(function (e) { toast('Lỗi lưu: ' + e.message); $('save').disabled = false; });
   });
+
+  /* ---------------- NHỜ AI LỚN ĐỌC ---------------- */
+  var AI_URL = (location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.port === '8123' ? 'http://127.0.0.1:8103' : 'https://baucua-ai.tanninh.id.vn';
+  function aiCode(force) {
+    var c = store.getItem('bc.aicode');
+    if (!c || force) { c = (prompt('Nhập mã truy cập AI (hỏi Hoon):', c || '') || '').trim(); if (c) store.setItem('bc.aicode', c); }
+    return c;
+  }
+  function aiRead() {
+    if (!readEd.src) return;
+    var code = aiCode(false); if (!code) return;
+    var src = readEd.src, k = Math.min(1, 1280 / Math.max(src.width, src.height)), c = document.createElement('canvas');
+    c.width = Math.round(src.width * k); c.height = Math.round(src.height * k); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    $('aiBtn').disabled = true; $('aiBtn').textContent = 'AI đang đọc…';
+    $('loading').querySelector('span').textContent = 'AI Claude đang đọc ảnh…'; $('loading').hidden = false;
+    fetch(AI_URL + '/api/read', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Code': code }, body: JSON.stringify({ image: c.toDataURL('image/jpeg', 0.85) }) })
+      .then(function (r) { return r.json().then(function (j) { return { st: r.status, j: j }; }); })
+      .then(function (r) {
+        if (r.st === 401) { store.setItem('bc.aicode', ''); throw new Error('Sai mã truy cập, bấm lại để nhập mã khác'); }
+        if (r.st !== 200) throw new Error(r.j.error || ('Lỗi ' + r.st));
+        var d = r.j.dice || [], W = src.width, H = src.height;
+        if (!d.length) throw new Error('AI không thấy viên xúc xắc nào trong ảnh');
+        var med = readEd.boxes.length ? readEd.boxes.map(function (b) { return b.s; }).sort(function (a, b) { return a - b; })[readEd.boxes.length >> 1] : 0;
+        readEd.boxes = [];
+        d.forEach(function (x) {
+          var s = med || Math.max(24, (x.size || 0.12) * W);
+          var b = readEd.add(x.x * W, x.y * H, s, true);
+          b.label = x.face; b.ai = true; b.user = true; b.pred = { label: x.face, conf: x.conf, ai: true };
+        });
+        readEd.render(); $('sizer').hidden = false;
+        $('readNote').textContent = 'AI đọc: ' + d.map(function (x) { return NM[AN[x.face]] + ' (' + Math.round(x.conf * 100) + '%)'; }).join(' · ') + '. ' + (r.j.note || '') + ' Ô vuông chỉ là vị trí ước lượng, kéo cho trúng viên nếu muốn máy học thêm. Hôm nay còn ' + r.j.left + ' lượt.';
+        updateSave();
+      })
+      .catch(function (e) { toast(e.message === 'Failed to fetch' ? 'Không kết nối được máy chủ AI (máy chủ có thể đang tắt)' : e.message); })
+      .then(function () { $('aiBtn').disabled = !readEd.src; $('aiBtn').textContent = 'Nhờ AI lớn đọc'; $('loading').hidden = true; $('loading').querySelector('span').textContent = 'Đang nạp bộ nhận diện…'; });
+  }
+  $('aiBtn').addEventListener('click', aiRead);
 
   /* ---------------- DẠY MÁY ---------------- */
   var queue = [], teachEd = null;

@@ -1,0 +1,14 @@
+[Unit]
+Description=Bau Cua Lab - AI doc anh (baucua-ai.tanninh.id.vn)
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/projects/bau-cua
+Environment=TMPDIR=%h/.hermes/cache/scratch
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/python3 server/ai_server.py --port 8103
+Restart=always
+MemoryMax=600M
+
+[Install]
+WantedBy=default.target
